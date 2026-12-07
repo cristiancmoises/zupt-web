@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Legacy writer for restore tests: the released C ZUPT 5.2.10 CLI.
+# Use as an override in a separate Compose project, for example:
+#   PORT_HOST=8282 docker compose -p zupt-web-legacy \
+#     -f docker-compose.yml -f docker-compose.legacy.yml up --build -d
+services:
+  zupt:
+    build:
+      target: legacy-c-5.2.10
+    image: zupt-web:legacy-c-5.2.10
+    container_name: zupt-web-legacy-c

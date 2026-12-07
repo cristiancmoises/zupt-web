@@ -1,6 +1,6 @@
 # ZUPT Web validation
 
-This document defines the checks for ZUPT Web 5.2.13. It is not an independent
+This document defines the checks for ZUPT Web 5.2.14. It is not an independent
 security audit or a claim that an untested deployment is ready. Source identity,
 web tests, image tests, and public HTTPS checks have separate scopes.
 
@@ -8,13 +8,13 @@ web tests, image tests, and public HTTPS checks have separate scopes.
 
 | Input | Value |
 |---|---|
-| Web release | 5.2.13 |
-| Bundled CLI / codec / format | ZUPT 5.2.10 / VaptVupt 2.65.13 / v1.6 |
-| Runtime source commit | `0165fbd78faf78046d49e004622820ef79061f17` |
-| Source inventory | 294 regular files; bytes match the source asset; executable modes restored separately from the pinned Git commit |
-| Build profile | `WITH_SDK=0 WITH_PQBOX=0` |
+| Web release | 5.2.14 |
+| Bundled CLI / format | Rust ZUPT 5.2.11 / v1.6 plain, v1.7 encrypted |
+| Runtime source commit | `a24aa335ab7ef6d35024a894615a40b8a6c0149c`, target of the signed tag `v5.2.11` |
+| Legacy C target | ZUPT 5.2.10 at `0165fbd78faf78046d49e004622820ef79061f17`; 294 regular files whose bytes match the source asset; executable modes restored separately from that commit |
+| Legacy build profile | `WITH_SDK=0 WITH_PQBOX=0` |
 | Locked web runtime | Python 3.12, Flask 3.1.3, Gunicorn 26.2.0 |
-| Image | `zupt-web:5.2.13`; revision label records the web commit |
+| Image | `zupt-web:5.2.14`; revision label records the web commit |
 
 [UPSTREAM.md](UPSTREAM.md) records the published source asset, signed checksums,
 trusted fingerprint, and relative manifest. The upstream release validates the
@@ -24,19 +24,20 @@ core within its recorded scope; its results do not substitute for the web gates.
 
 | Boundary | Command or check | Acceptance |
 |---|---|---|
-| Bundled source | `./build-zupt.sh --verify-only` | All 294 hashes and exact file set; no symlink, special file, or compiled payload |
+| Rust CLI build | Image stage `rust-cli`: `make rust` and `cargo test --lib --bin zupt` without network | Commit `a24aa33` (tag `v5.2.11`), vendored crates, `zupt 5.2.11 (Rust)`, no RPATH/RUNPATH, component notices installed |
+| Legacy C source | `./build-zupt.sh --verify-only` | All 294 hashes and exact file set; no symlink, special file, or compiled payload |
 | Source gate regressions | `python3 -m unittest discover -s tests -p test_build_zupt.py -v` | Exact source accepted without Make; changed, extra, and symlinked files rejected |
 | Web routes | `python3 -m unittest discover -s tests -v` | CSRF, passwords over inherited FD, exclusive credentials, cleanup, key expiry, readiness, private work directory |
 | Python/shell | `python3 -m py_compile app.py tests/test_app.py tests/test_build_zupt.py tests/live_smoke.py`; `shellcheck setup.sh build-zupt.sh` | No syntax or shell diagnostics |
 | Compose | `docker compose config --quiet` | Valid supported model |
-| CLI build | `./build-zupt.sh` | Manifest verification, `make check`, stripped binary, no RPATH/RUNPATH |
-| Extended CLI | `make WITH_SDK=0 WITH_PQBOX=0 test-all`; `make sdk-test`; `make audit-licenses` | Successful applicable upstream tests and license markers |
-| Sanitizer smoke | `make WITH_SDK=0 WITH_PQBOX=0 test-asan-run` | Real instrumented CLI round trips; not a claim that every product path is sanitizer-covered |
-| Installed contract | `bash scripts/test-installed-zupt.sh ./zupt` | Staged installed-file CLI checks |
-| Final image | Version, uid 1001, revision/core labels, licenses, no pip/compiler/make | All application, template, static, and license files readable by uid 1001 |
+| Legacy C CLI build | `./build-zupt.sh` | Manifest verification, `make check`, stripped binary, no RPATH/RUNPATH |
+| Legacy extended CLI | `make WITH_SDK=0 WITH_PQBOX=0 test-all`; `make sdk-test`; `make audit-licenses` | Successful applicable upstream tests and license markers |
+| Legacy sanitizer smoke | `make WITH_SDK=0 WITH_PQBOX=0 test-asan-run` | Real instrumented CLI round trips; not a claim that every product path is sanitizer-covered |
+| Legacy installed contract | `bash scripts/test-installed-zupt.sh ./zupt` | Staged installed-file CLI checks |
+| Final image | `zupt 5.2.11 (Rust)`, uid 1001, revision/core labels, licenses, no pip/compiler/make | All application, template, static, and license files readable by uid 1001 |
 | Live container | `python3 tests/live_smoke.py` | HTTP/security headers, CSRF, hybrid/PQ-only key generation, four credential-mode round trips and exact recovered bytes |
 | Image export | CI artifact after all preceding jobs and live checks | Docker image archive, verified SHA256SUMS, COMMIT, image metadata |
-| Public HTTPS | Live smoke with `--base-url`, `--expected-version 5.2.13`, and `--expected-cli-version 5.2.10` | Real HTTPS and Secure CSRF cookie; separate from loopback CI |
+| Public HTTPS | Live smoke with `--base-url`, `--expected-version 5.2.14`, and `--expected-cli-version 5.2.11` | Real HTTPS and Secure CSRF cookie; separate from loopback CI |
 
 The image job reproduces source-package extraction permissions in a temporary
 context containing every tracked file, including export-ignored vendor recipes.
@@ -71,7 +72,7 @@ recovery through Gunicorn.
 The container gate retains read-only root, dropped capabilities,
 `no-new-privileges`, a 4 GiB memory cap, a 256-PID cap, and private 2 GiB tmpfs.
 
-CI runs the portable matrix on `main`, `5.2.13`, pull requests, and manual
+CI runs the portable matrix on `main`, `5.2.14`, pull requests, and manual
 dispatch. The image export step has no unconditional/failure override; it is
 reached only after successful image and live checks. Record the exact web
 commit and artifact digest when using a result. A successful older revision
@@ -136,7 +137,7 @@ docker compose config --quiet
 VCS_REF=$(git rev-parse HEAD) docker compose build
 docker compose up -d
 python3 tests/live_smoke.py --base-url http://127.0.0.1:8181 \
-  --expected-version 5.2.13 --expected-cli-version 5.2.10
+  --expected-version 5.2.14 --expected-cli-version 5.2.11
 docker compose down
 ```
 

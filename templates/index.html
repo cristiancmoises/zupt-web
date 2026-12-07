@@ -273,12 +273,14 @@ select option { background: var(--card) }
 <!-- CONTENT -->
 <div class="page-wrap">
 
+{% set rust = uses_rust_cli() %}
+{% set kem = "ML-KEM-1024" if rust else "ML-KEM-768" %}
 <!-- KEYS -->
 <section class="page visible" id="keys">
   <div class="card highlight">
     <h2><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>Post-Quantum Key Generation</h2>
     <p class="desc">Generate a quantum-resistant hybrid or full post-quantum keypair.</p>
-    <div class="info-box"><b>Hybrid (recommended):</b> ML-KEM-768 + X25519 with a domain-separated SHA3-512 combiner. Use with <code>--pq</code>.<br><br><b>Full PQ:</b> ML-KEM-768 only — no classical layer. Use with <code>--pq-only</code>.<br><br>Each produces a <b>private key</b> (keep secret — decrypts archives) and a <b>public key</b> (share freely — encrypts archives). Native ML-KEM follows <b>FIPS 203</b>; X25519 follows <b>RFC 7748</b>.</div>
+    <div class="info-box"><b>Hybrid (recommended):</b> {{ kem }} + X25519 with {{ "HKDF-SHA512" if rust else "a domain-separated SHA3-512 combiner" }}. Use with <code>--pq</code>.<br><br><b>Full PQ:</b> {{ kem }} only. Use with <code>--pq-only</code>.<br><br>Each produces a <b>private key</b> (keep secret — decrypts archives) and a <b>public key</b> (share freely — encrypts archives). Native ML-KEM follows <b>FIPS 203</b>; X25519 follows <b>RFC 7748</b>.</div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
       <form method="POST" action="/keygen" enctype="multipart/form-data" style="margin:0">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -312,8 +314,8 @@ select option { background: var(--card) }
       <div class="grid3">
         <div class="field"><span class="label">Codec</span>
           <select name="codec">
-            <option value="auto">AUTO (hardware detect)</option>
-            <option value="vaptvupt">VaptVupt 2.65.13</option>
+            <option value="auto">AUTO (CLI default)</option>
+            <option value="vaptvupt">VaptVupt{% if not rust %} 2.65.13{% endif %}</option>
             <option value="lzhp">LZHP (universal)</option>
             <option value="store">Store (no compression)</option>
           </select>
@@ -328,7 +330,7 @@ select option { background: var(--card) }
       </div>
       <div class="grid2">
         <div class="field"><span class="label">Password (optional)</span>
-          <input type="password" name="password" placeholder="AES-256 + PBKDF2-SHA256">
+          <input type="password" name="password" placeholder="AES-256 + {{ 'Argon2id' if rust else 'PBKDF2-SHA256' }}">
         </div>
         <div class="field key-input"><span class="label">PQ Public Key — hybrid <code>--pq</code></span>
           <input type="file" name="pq_key">
@@ -370,7 +372,7 @@ select option { background: var(--card) }
       <div class="field key-input"><span class="label">PQ Private Key — full PQ <code>--pq-only</code></span>
         <input type="file" name="pq_only_key">
       </div>
-      <div class="info-box"><b>Upgrading from 5.2.1?</b> Argon2id password and <code>--pq-sdk</code> archives require the retired SDK reader from that release. Recover them there and re-encrypt with a native mode; see <code>MIGRATION.md</code>.</div>
+      <div class="info-box">{% if rust %}<b>Restoring a native ML-KEM-768 archive?</b> Upload its original private key in the matching hybrid or full-PQ field. The CLI recognizes v1 keys automatically. New keypairs use ML-KEM-1024 v2.{% else %}<b>Upgrading from 5.2.1?</b> Argon2id password and <code>--pq-sdk</code> archives require the retired SDK reader from that release. Recover them there and re-encrypt with a native mode; see <code>MIGRATION.md</code>.{% endif %}</div>
       <button type="submit" class="btn btn-green"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Extract &amp; Download</button>
     </form>
   </div>
@@ -432,25 +434,25 @@ select option { background: var(--card) }
   <div class="about-grid">
     <div class="card highlight">
       <div style="font:500 10px var(--mono);color:var(--cy);text-transform:uppercase;letter-spacing:2.5px;margin-bottom:8px">ZUPT Web</div>
-      <div style="font:800 40px var(--mono);color:#fff">5.2.13</div>
-      <p style="font:14px/1.7 var(--sans);color:var(--text2);margin-top:14px">Web 5.2.13 bundles the corrected ZUPT CLI <strong>5.2.10</strong> with POSIX password-prompt ordering and signal-interruption fixes. Exact source verification is retained across Git checkout and source export. Native hybrid and full post-quantum encryption, authenticated integrity, deduplication, disk backup and the <code>.zupt</code> format v1.6 remain available.</p>
+      <div style="font:800 40px var(--mono);color:#fff">{{ web_version() }}</div>
+      <p style="font:14px/1.7 var(--sans);color:var(--text2);margin-top:14px">{% if rust %}Web {{ web_version() }} runs the Rust ZUPT CLI <strong>5.2.11</strong>, built from its signed release. It reads archives from earlier releases, writes plain archives in format 1.6 and encrypted archives in format 1.7, and keeps native hybrid and full post-quantum encryption, authenticated integrity, deduplication and disk backup.{% else %}This legacy build runs the C ZUPT CLI <strong>5.2.10</strong>, which reads and writes the <code>.zupt</code> format v1.6.{% endif %}</p>
       <p style="font:11px var(--mono);color:var(--text3);margin-top:18px">&copy; 2026 Cristian Cezar Mois&eacute;s — AGPL-3.0-or-later</p>
     </div>
     <div class="card">
       <div style="font:500 10px var(--mono);color:var(--cy);text-transform:uppercase;letter-spacing:2.5px;margin-bottom:8px">VaptVupt codec</div>
-      <div style="font:800 40px var(--mono);color:#fff">2.65.13</div>
-      <p style="font:14px/1.7 var(--sans);color:var(--text2);margin-top:14px">Embedded LZ77 + entropy codec with portable SIMD and scalar paths. Version 2.65.13 reduces matcher setup for entropy-capable inputs up to 4 KiB in this desktop implementation. Exact encoder parity and roundtrip tests guard the unchanged codec grammar and ZUPT archive compatibility.</p>
+      <div style="font:800 40px var(--mono);color:#fff">{{ "Rust" if rust else "2.65.13" }}</div>
+      <p style="font:14px/1.7 var(--sans);color:var(--text2);margin-top:14px">{% if rust %}VaptVupt compression and decompression run inside the Rust CLI.{% else %}Embedded LZ77 + entropy codec with portable SIMD and scalar paths. Version 2.65.13 reduces matcher setup for entropy-capable inputs up to 4 KiB in this desktop implementation. Exact encoder parity and roundtrip tests guard the unchanged codec grammar and ZUPT archive compatibility.{% endif %}</p>
       <p style="font:11px var(--mono);color:var(--text3);margin-top:18px">&copy; 2026 Cristian Cezar Mois&eacute;s — GPL-3.0-or-later</p>
     </div>
   </div>
   <div class="card">
     <div style="font:500 10px var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:2.5px;margin-bottom:16px">Cryptographic Stack</div>
     <div class="crypto-grid">
-      <div class="crypto-item"><b>ML-KEM-768</b><span class="spec">FIPS 203</span><span class="cat">Post-Quantum KEM</span></div>
+      <div class="crypto-item"><b>{{ kem }}</b><span class="spec">FIPS 203</span><span class="cat">Post-Quantum KEM</span></div>
       <div class="crypto-item"><b>X25519</b><span class="spec">RFC 7748</span><span class="cat">Elliptic Curve DH</span></div>
       <div class="crypto-item"><b>AES-256-CTR</b><span class="spec">FIPS 197</span><span class="cat">Symmetric Cipher</span></div>
       <div class="crypto-item"><b>HMAC-SHA256</b><span class="spec">RFC 2104</span><span class="cat">Authentication</span></div>
-      <div class="crypto-item"><b>PBKDF2-SHA256</b><span class="spec">RFC 8018</span><span class="cat">Password KDF</span></div>
+      <div class="crypto-item"><b>{{ "Argon2id" if rust else "PBKDF2-SHA256" }}</b><span class="spec">{{ "RFC 9106" if rust else "RFC 8018" }}</span><span class="cat">Password KDF</span></div>
       <div class="crypto-item"><b>SHA3 / SHAKE</b><span class="spec">FIPS 202</span><span class="cat">Hash / XOF</span></div>
     </div>
   </div>
@@ -458,7 +460,7 @@ select option { background: var(--card) }
 
 <footer class="footer">
   <span><a href="https://github.com/cristiancmoises/zupt">zupt</a> &middot; <a href="https://git.securityops.co/cristiancmoises/zupt-web">zupt-web</a> &middot; <a href="https://git.securityops.co/cristiancmoises/vaptvupt-codec">VaptVupt codec</a> &middot; {{ version }}</span>
-  <span>ML-KEM-768 + X25519 + AES-256 + Block Dedup</span>
+  <span>{{ kem }} + X25519 + AES-256 + Block Dedup</span>
 </footer>
 </div>
 

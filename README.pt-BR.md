@@ -1,14 +1,18 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# ZUPT Web 5.2.13
+# ZUPT Web 5.2.14
 
 [English](README.md) | [Português do Brasil](README.pt-BR.md)
 
 O ZUPT Web é uma interface auto-hospedada para o arquivador ZUPT. Compacta,
 criptografa, verifica, inspeciona e extrai arquivos `.zupt` sem contas ou
-armazenamento em nuvem. Compila o código-fonte oficial do **ZUPT 5.2.10** com
-**VaptVupt 2.65.13**; o formato desktop permanece **v1.6**.
-A versão Web 5.2.13 é independente da versão 5.2.10 do CLI incluído.
+armazenamento em nuvem. Compila o CLI Rust do **ZUPT 5.2.11** a partir do
+commit da tag assinada `v5.2.11`. Lê arquivos das versões anteriores e grava
+arquivos sem criptografia no formato **v1.6** e criptografados no formato
+**v1.7**. A versão Web 5.2.14 é independente da versão 5.2.11 do CLI incluído.
+
+O alvo Docker `legacy-c-5.2.10` ainda compila o código C 5.2.10 verificado em
+`zupt-5.2.10/` para os testes de restauração. [Procedência e testes de restauração](UPSTREAM.md).
 
 ## Execução
 
@@ -53,13 +57,13 @@ Use `BIND_HOST=0.0.0.0` apenas com a proteção de rede já configurada.
 
 | Recurso | Implementação |
 |---|---|
-| Criptografia híbrida | ML-KEM-768 + X25519, `--pq` |
-| Criptografia somente pós-quântica | ML-KEM-768, `--pq-only` |
-| Criptografia por senha | AES-256-CTR + HMAC-SHA256; PBKDF2-SHA256 |
-| Compactação | AUTO, VaptVupt 2.65.13, LZHP, Store; níveis 1–9 |
+| Criptografia híbrida | ML-KEM-1024 + X25519 (chaves versão 2), `--pq`; lê chaves ML-KEM-768 versão 1 |
+| Criptografia somente pós-quântica | ML-KEM-1024, `--pq-only`; lê chaves ML-KEM-768 versão 1 |
+| Criptografia por senha | AES-256-CTR + HMAC-SHA256; Argon2id |
+| Compactação | AUTO, VaptVupt, LZHP, Store; níveis 1–9 |
 | Opções de backup | Modo sólido ou desduplicação por blocos, mutuamente exclusivos |
 | Inspeção | Formato/trailer, UUID, flags, metadados criptográficos, tamanhos e blocos |
-| Implantação | Imagem Docker em três estágios, sem root e com raiz somente leitura |
+| Implantação | Imagem Docker em vários estágios, sem root e com raiz somente leitura |
 
 O Android usa o formato independente `zupt-android/v1.3`, com STORE/DEFLATE
 bruto. Os arquivos desktop e Android não são intercambiáveis.
@@ -102,7 +106,7 @@ antes de parar o contêiner: o conteúdo do tmpfs desaparece com ele.
 
 ```sh
 curl -fsS http://127.0.0.1:8181/healthz
-# {"ok":true,"service":"zupt-web","version":"5.2.13"}
+# {"ok":true,"service":"zupt-web","version":"5.2.14"}
 curl -fsS http://127.0.0.1:8181/version
 docker exec zupt-web zupt version
 ```
@@ -154,7 +158,7 @@ transformações, finais mistos, travessia, duplicatas e symlinks falham. Os tes
 históricos usam o manifesto de cada tag; um pacote sem histórico Git não
 executa os dois testes de integração Git.
 
-O `./build-zupt.sh` verifica e compila o CLI, executa `make check`, remove
+O `./build-zupt.sh` verifica e compila o CLI C legado, executa `make check`, remove
 símbolos e rejeita RPATH/RUNPATH. A matriz completa está em [AUDIT.md](AUDIT.md);
 a verificação de assinatura do fonte e o manifesto dos 294 arquivos estão em
 [UPSTREAM.md](UPSTREAM.md). Resultados do núcleo não validam o serviço web.
@@ -164,7 +168,7 @@ wrappers de teste do Zupt que chamam a si mesmos por symlinks de fixtures. A ima
 mantém o código público e as licenças legíveis e pertencentes ao root; o
 diretório privado do serviço permanece com modo 0700.
 
-A CI atende `main`, `5.2.13`, pull requests e execução manual. A imagem depende
+A CI atende `main`, `5.2.14`, pull requests e execução manual. A imagem depende
 dos jobs Web e CLI. Somente após o inventário da imagem e os testes HTTP dos
 modos criptográficos passarem, exporta um artefato Docker com `SHA256SUMS`,
 `COMMIT` Web e metadados. O artefato não é uma implantação em produção. O
@@ -180,6 +184,6 @@ Compose aceita `VCS_REF` para o rótulo de revisão; a CI usa o commit testado.
 O ZUPT Web usa [AGPL-3.0-or-later](LICENSE). O fonte incluído tem escopos
 AGPL-3.0-or-later, GPL-3.0-or-later, BSD-2-Clause, BSD-3-Clause e CC0-1.0
 identificados separadamente. Preserve `LICENSE*`, `NOTICE` e
-[THIRD-PARTY-NOTICES.md](zupt-5.2.10/THIRD-PARTY-NOTICES.md). Operadores de um
+[THIRD-PARTY-NOTICES.md](https://github.com/cristiancmoises/zupt/blob/v5.2.11/THIRD-PARTY-NOTICES.md). Operadores de um
 serviço de rede modificado devem cumprir as exigências da AGPL sobre acesso
 ao código-fonte. Contato para licenciamento comercial: `sac@securityops.co`.

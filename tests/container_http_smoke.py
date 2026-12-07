@@ -25,9 +25,9 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:8080")
     parser.add_argument(
-        "--expected-version", "--expected-web-version", default="5.2.13"
+        "--expected-version", "--expected-web-version", default="5.2.14"
     )
-    parser.add_argument("--expected-cli-version", default="5.2.10")
+    parser.add_argument("--expected-cli-version", default="5.2.11")
     parser.add_argument(
         "--timeout", type=float, default=60, help="request timeout in seconds"
     )

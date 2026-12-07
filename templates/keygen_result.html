@@ -27,7 +27,8 @@ h1 svg{color:#0e8}
 <body>
 <div class="box">
   <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>Keypair Generated</h1>
-  <p class="sub">{% if key_kind == 'pqonly' %}Full post-quantum keypair (ML-KEM-768 only, no classical layer) ready. Use with <code>--pq-only</code>.{% else %}Hybrid ML-KEM-768 + X25519 keypair ready. Use with <code>--pq</code>.{% endif %}</p>
+  {% set kem = "ML-KEM-1024 v2" if uses_rust_cli() else "ML-KEM-768" %}
+  <p class="sub">{% if key_kind == 'pqonly' %}Full post-quantum keypair ({{ kem }} only) ready. Use with <code>--pq-only</code>.{% else %}Hybrid {{ kem }} + X25519 keypair ready. Use with <code>--pq</code>.{% endif %}</p>
   <div class="key-row"><div><b>&#128274; Private Key</b><span>zupt_private.key</span></div><a href="/download-key/{{ job_id }}/private" class="dl"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download</a></div>
   <div class="key-row"><div><b>&#128275; Public Key</b><span>zupt_public.key</span></div><a href="/download-key/{{ job_id }}/public" class="dl"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download</a></div>
   <div class="warn"><b>&#9888;</b> The private key decrypts your archives — store it safely, never share it. By default, download links expire after 4 hours and are purged on subsequent requests.</div>

@@ -14,8 +14,8 @@ name in 5.2.2; the `.zupt` archive format and VaptVupt codec name are
 unchanged. ZUPT_* environment variables are canonical, with VAPTVUPT_*
 accepted as compatibility fallbacks for deployments made with 3.0.0–5.2.1.
 Exposes:
-  POST  /keygen          hybrid ML-KEM-768 + X25519 keypair (zupt keygen)
-  POST  /keygen-pqonly   FULL post-quantum keypair (ML-KEM-768 only, --pq-only)
+  POST  /keygen          hybrid ML-KEM + X25519 keypair (zupt keygen)
+  POST  /keygen-pqonly   FULL post-quantum keypair (ML-KEM only, --pq-only)
   POST  /compress        file → .zupt; password, --pq, --pq-only, --dedup
   POST  /extract         .zupt → file; password, --pq, --pq-only
   POST  /test-archive    integrity verify
@@ -50,7 +50,7 @@ from flask import (
     send_file,
 )
 
-APP_VERSION = "5.2.13"  # Web release; bundled ZUPT CLI remains 5.2.10
+APP_VERSION = "5.2.14"  # Web release; bundles the Rust ZUPT 5.2.11 CLI
 
 
 def env(name, default=None):
@@ -340,6 +340,16 @@ def cli_version():
     return _VERSION_CACHE
 
 
+@app.template_global()
+def uses_rust_cli():
+    return cli_version().endswith(" (Rust)")
+
+
+@app.template_global()
+def web_version():
+    return APP_VERSION
+
+
 # ─── Routes ───
 
 
@@ -365,7 +375,7 @@ def version():
 @app.route("/keygen", methods=["POST"])
 @rate_limit(10, 60)
 def keygen():
-    """Hybrid ML-KEM-768 + X25519 keypair (`zupt keygen`).
+    """Hybrid ML-KEM + X25519 keypair (`zupt keygen`).
     Produces private.key + public.key in the job dir. Use with --pq."""
     job_id = new_job_id()
     d = job_dir(job_id)
@@ -395,7 +405,7 @@ def keygen():
 @rate_limit(10, 60)
 def keygen_pqonly():
     """FULL post-quantum keypair (`zupt keygen --pq-only`):
-    ML-KEM-768 only, no classical X25519 layer. Use with --pq-only.
+    ML-KEM only, no classical X25519 layer. Use with --pq-only.
     Available since ZUPT 4.2.0."""
     job_id = new_job_id()
     d = job_dir(job_id)
@@ -503,6 +513,8 @@ def _enc_selection(form, files):
 def compatibility_hint(message):
     """Add an actionable recovery hint for retired opaque-SDK archives."""
     if "libvuptsdk" not in message and "Argon2id" not in message:
+        return message
+    if uses_rust_cli():
         return message
     return (
         message.rstrip() + "\n\nThis archive needs the retired SDK compatibility "

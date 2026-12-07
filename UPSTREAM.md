@@ -1,10 +1,31 @@
 # Upstream provenance
 
+## ZUPT 5.2.11 (default image)
+
+The default image builds the Rust CLI from Git commit
+`a24aa335ab7ef6d35024a894615a40b8a6c0149c`, the target of the signed
+annotated tag [`v5.2.11`](https://github.com/cristiancmoises/zupt/releases/tag/v5.2.11).
+Verify the tag before relying on that commit:
+
+```sh
+git clone https://github.com/cristiancmoises/zupt.git && cd zupt
+git verify-tag v5.2.11
+test "$(git rev-parse 'v5.2.11^{commit}')" = a24aa335ab7ef6d35024a894615a40b8a6c0149c
+```
+
+The signing key fingerprint is `0CFA43B9AA9642EAAF2BE983C4C661C9ECFB46E8`.
+BuildKit fetches the commit; Cargo then builds and tests the CLI offline with
+the vendored crates, and the image installs the component license notices.
+The built CLI must report `zupt 5.2.11 (Rust)`. Web 5.2.14 packages CLI
+5.2.11; the two versions are independent.
+
+## C 5.2.10 (legacy-c-5.2.10 target)
+
 The bundled `zupt-5.2.10/` directory matches the bytes of all 294 regular files in the
 [official ZUPT 5.2.10 source package](https://github.com/cristiancmoises/zupt/releases/tag/v5.2.10).
 Its executable modes were restored separately from immutable Git commit
 `0165fbd78faf78046d49e004622820ef79061f17`; the archive does not preserve them.
-Web 5.2.13 packages CLI 5.2.10; the two versions are independent.
+Only the `legacy-c-5.2.10` target uses this tree.
 
 ZUPT extracts regular files with mode 0600, including executable payloads.
 After verifying a Web source package's signed checksums, restore only its
@@ -67,7 +88,27 @@ source. Preserve all `LICENSE*`, `NOTICE`, `THIRD-PARTY-NOTICES.md`, and
 per-file notices. Do not fill paths from another upstream revision or change
 vendored code to make a downstream gate pass.
 
-The production CLI remains C11. The bundled Rust `no_std` varint experiment is
-not used by this image. VaptVupt remains the codec/API name in `vaptvupt_api.c`
+The legacy target builds the C11 CLI. The bundled Rust `no_std` varint experiment is
+not used by that target. VaptVupt remains the codec/API name in `vaptvupt_api.c`
 and the `--vaptvupt` option; it is not the web-project name. External opaque
 SDK/PQBOX integrations are disabled with `WITH_SDK=0 WITH_PQBOX=0`.
+
+
+## Restoring archives from the C 5.2.10 release
+
+Run the default Rust image on port 8181 and the `legacy-c-5.2.10` target on
+port 8282 as a separate Compose project. The override keeps the same runtime
+user, read-only root and private tmpfs.
+
+```sh
+docker compose up --build -d
+PORT_HOST=8282 docker compose -p zupt-web-legacy -f docker-compose.yml -f docker-compose.legacy.yml up --build -d
+python3 tests/container_http_smoke.py --base-url http://127.0.0.1:8181
+python3 tests/live_smoke.py --base-url http://127.0.0.1:8181 --legacy-url http://127.0.0.1:8282
+```
+
+New hybrid and full-PQ keys have version 2 and use ML-KEM-1024. To restore
+native ML-KEM-768 archives, supply the original version 1 private key in the
+matching hybrid or full-PQ field. The cross-version smoke generates synthetic
+keys and archives with the C service, verifies them through Rust, and compares
+the downloaded contents with the original bytes.

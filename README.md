@@ -1,12 +1,17 @@
-# ZUPT Web 5.2.13
+# ZUPT Web 5.2.14
 
 [English](README.md) | [Português do Brasil](README.pt-BR.md)
 
 ZUPT Web is a self-hosted browser frontend for the ZUPT backup archiver. It
 compresses, encrypts, verifies, inspects, and extracts `.zupt` archives without
-accounts or cloud storage. It builds the official **ZUPT 5.2.10** source with
-**VaptVupt 2.65.13**; the desktop archive format remains **v1.6**.
-The Web release number, 5.2.13, is independent of the bundled CLI version, 5.2.10.
+accounts or cloud storage. It builds the Rust **ZUPT 5.2.11** CLI from the
+commit of the signed `v5.2.11` release tag. It reads archives from earlier
+releases and writes plain archives in format **v1.6** and encrypted archives
+in format **v1.7**. The Web release number, 5.2.14, is independent of the
+bundled CLI version, 5.2.11.
+
+The `legacy-c-5.2.10` Docker target still builds the verified C 5.2.10 source
+in `zupt-5.2.10/` for restore tests. [Provenance and restore checks](UPSTREAM.md).
 
 ## Run
 
@@ -52,13 +57,13 @@ is already in place.
 
 | Feature | Implementation |
 |---|---|
-| Hybrid encryption | ML-KEM-768 + X25519, `--pq` |
-| Full post-quantum encryption | ML-KEM-768, `--pq-only` |
-| Password encryption | AES-256-CTR + HMAC-SHA256; PBKDF2-SHA256 |
-| Compression | AUTO, VaptVupt 2.65.13, LZHP, Store; levels 1–9 |
+| Hybrid encryption | ML-KEM-1024 + X25519 (version 2 keys), `--pq`; reads ML-KEM-768 version 1 keys |
+| Full post-quantum encryption | ML-KEM-1024, `--pq-only`; reads ML-KEM-768 version 1 keys |
+| Password encryption | AES-256-CTR + HMAC-SHA256; Argon2id |
+| Compression | AUTO, VaptVupt, LZHP, Store; levels 1–9 |
 | Backup options | Solid mode or block deduplication, mutually exclusive |
 | Inspection | Format/trailer, UUID, flags, encryption metadata, sizes, block count |
-| Deployment | Three-stage Docker image, non-root runtime, read-only root filesystem |
+| Deployment | Multi-stage Docker image, non-root runtime, read-only root filesystem |
 
 Android uses its independent `zupt-android/v1.3` STORE/raw-DEFLATE format.
 Desktop and Android archives are not interchangeable.
@@ -101,7 +106,7 @@ contents disappear with it.
 
 ```sh
 curl -fsS http://127.0.0.1:8181/healthz
-# {"ok":true,"service":"zupt-web","version":"5.2.13"}
+# {"ok":true,"service":"zupt-web","version":"5.2.14"}
 curl -fsS http://127.0.0.1:8181/version
 docker exec zupt-web zupt version
 ```
@@ -153,7 +158,7 @@ mixed endings, traversal, duplicates, and symlinks fail. Historical tests use
 each tag's own manifest; a source export without Git history cannot run those
 two Git integration checks.
 
-`./build-zupt.sh` verifies and builds the CLI, runs `make check`, strips it,
+`./build-zupt.sh` verifies and builds the legacy C CLI, runs `make check`, strips it,
 and rejects RPATH/RUNPATH. See [AUDIT.md](AUDIT.md) for the full gate matrix
 and [UPSTREAM.md](UPSTREAM.md) for signed-source verification and all 294
 manifest entries. Upstream results do not validate this web service.
@@ -163,8 +168,8 @@ three Zupt test wrappers that invoke themselves through fixture symlinks. The
 image keeps public application and license files readable and owned by root;
 the service's private work directory remains mode 0700.
 
-CI runs on `main`, `5.2.13`, pull requests, and manual dispatch. The image job
-depends on the web and bundled-CLI jobs. Only after image inventory and live
+CI runs on `main`, `5.2.14`, pull requests, and manual dispatch. The image job
+depends on the web and legacy-CLI jobs. Only after image inventory and live
 HTTP/crypto-mode tests pass does it export a Docker image artifact with
 `SHA256SUMS`, the web `COMMIT`, and image metadata. The artifact is not a
 production deployment. Compose accepts `VCS_REF` for the image revision label;
@@ -179,7 +184,9 @@ CI binds it to the tested commit.
 
 ZUPT Web uses [AGPL-3.0-or-later](LICENSE). The bundled source has separately
 identified AGPL-3.0-or-later, GPL-3.0-or-later, BSD-2-Clause, BSD-3-Clause, and
-CC0-1.0 scopes. Preserve `LICENSE*`, `NOTICE`, and
-[THIRD-PARTY-NOTICES.md](zupt-5.2.10/THIRD-PARTY-NOTICES.md). Operators of a
+CC0-1.0 scopes; the vendored Rust crates carry their own notices, which the
+image installs under `/usr/share/licenses/zupt/rust`. Preserve `LICENSE*`,
+`NOTICE`, and
+[THIRD-PARTY-NOTICES.md](https://github.com/cristiancmoises/zupt/blob/v5.2.11/THIRD-PARTY-NOTICES.md). Operators of a
 modified network service must meet the AGPL source-availability requirements.
 Commercial licensing contact: `sac@securityops.co`.

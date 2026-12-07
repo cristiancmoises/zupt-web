@@ -26,8 +26,8 @@ from dataclasses import dataclass
 from email.message import Message
 
 DEFAULT_URL = "http://127.0.0.1:8181"
-DEFAULT_VERSION = "5.2.13"
-DEFAULT_CLI_VERSION = "5.2.10"
+DEFAULT_VERSION = "5.2.14"
+DEFAULT_CLI_VERSION = "5.2.11"
 PASSWORD = "  -ZUPT live smoke passphrase 2026!  "
 PAYLOAD = (
     b"ZUPT Web live HTTP smoke test\n"
@@ -300,7 +300,12 @@ def check_urlencoded_form_budget(audit: Audit, client: HttpClient, csrf: str) ->
 
 
 def generate_keypair(
-    audit: Audit, client: HttpClient, csrf: str, endpoint: str, kind: str
+    audit: Audit,
+    client: HttpClient,
+    csrf: str,
+    endpoint: str,
+    kind: str,
+    key_version: int,
 ) -> tuple[bytes, bytes]:
     page = client.post_form(endpoint, {"csrf_token": csrf})
     audit.check(page.status == 200, f"{kind} key generation did not return HTTP 200")
@@ -335,6 +340,15 @@ def generate_keypair(
         "zupt_public.key" in public_response.headers.get("Content-Disposition", ""),
         f"{kind} public key has a stale download name",
     )
+    magic = b"ZKEY" if kind == "hybrid" else b"ZPQK"
+    audit.check(
+        public_key.startswith(magic + bytes((key_version, 0))),
+        f"unexpected {kind} public key version or role",
+    )
+    audit.check(
+        private_key.startswith(magic + bytes((key_version, 1))),
+        f"unexpected {kind} private key version or role",
+    )
     return public_key, private_key
 
 
@@ -368,12 +382,14 @@ def round_trip(
     mode: str,
     codec: str,
     level: str,
+    writer: tuple[HttpClient, str] | None = None,
 ) -> None:
     credential_fields, encrypt_files, decrypt_files = credential_parts(mode, keypairs)
     source_name = f"{'-' if mode == 'plain' else ''}live-{mode}.bin"
 
+    writer_client, writer_csrf = writer or (client, csrf)
     compress_fields = {
-        "csrf_token": csrf,
+        "csrf_token": writer_csrf,
         "codec": codec,
         "level": level,
         **credential_fields,
@@ -382,7 +398,7 @@ def round_trip(
         "file": FilePart(source_name, PAYLOAD),
         **encrypt_files,
     }
-    archive_response = client.post_multipart(
+    archive_response = writer_client.post_multipart(
         "/compress", compress_fields, compress_files
     )
     archive = attachment(audit, archive_response, f"{mode} compression")
@@ -431,6 +447,7 @@ def run(
     timeout: float,
     expected_version: str,
     expected_cli_version: str = DEFAULT_CLI_VERSION,
+    legacy_url: str | None = None,
 ) -> Audit:
     audit = Audit()
     client = HttpClient(base_url, timeout)
@@ -467,9 +484,12 @@ def run(
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise SmokeFailure("version endpoint did not return valid JSON") from exc
     audit.check(version_json.get("ok") is True, "version endpoint reports not-ok")
+    banner = str(version_json.get("version", ""))
+    reported_cli = banner.removeprefix("zupt ")
     audit.check(
-        expected_cli_version in str(version_json.get("version", "")),
-        f"CLI version does not contain {expected_cli_version}",
+        banner.startswith("zupt ")
+        and expected_cli_version in (reported_cli, reported_cli.partition(" ")[0]),
+        f"CLI version does not match {expected_cli_version}",
     )
 
     index = client.get("/")
@@ -486,9 +506,15 @@ def run(
     audit.stage("health, version, security headers, CSRF, and current UI")
     check_urlencoded_form_budget(audit, client, csrf)
 
-    hybrid_keys = generate_keypair(audit, client, csrf, "/keygen", "hybrid")
-    pq_only_keys = generate_keypair(audit, client, csrf, "/keygen-pqonly", "PQ-only")
-    keypairs = {"hybrid": hybrid_keys, "pq-only": pq_only_keys}
+    rust = banner.endswith(" (Rust)")
+    key_version = 2 if rust else 1
+    endpoints = {"hybrid": "/keygen", "pq-only": "/keygen-pqonly"}
+    keypairs = {
+        kind: generate_keypair(audit, client, csrf, endpoint, kind, key_version)
+        for kind, endpoint in endpoints.items()
+    }
+    if rust:
+        audit.check("ML-KEM-1024" in index_body, "Rust key profile missing from index")
     audit.stage("hybrid and full-PQ key generation plus key downloads")
 
     matrix = (
@@ -511,6 +537,29 @@ def run(
             f"{mode} compress/info/verify/extract round trip "
             f"(codec={codec}, level={level})"
         )
+
+    if legacy_url is not None:
+        audit.check(rust, "legacy restore requires a Rust reader")
+        legacy = HttpClient(legacy_url, timeout)
+        legacy_banner = json.loads(legacy.get("/version").body).get("version", "")
+        audit.check(
+            legacy_banner == "zupt 5.2.10 (ZUPT)",
+            "legacy writer must run the released C CLI 5.2.10",
+        )
+        old_csrf = csrf_from_index(audit, legacy, legacy.get("/").text())
+        for kind, endpoint in endpoints.items():
+            pair = generate_keypair(audit, legacy, old_csrf, endpoint, kind, 1)
+            round_trip(
+                audit,
+                client,
+                csrf,
+                {kind: pair},
+                mode=kind,
+                codec="store",
+                level="5",
+                writer=(legacy, old_csrf),
+            )
+            audit.stage(f"restored C 5.2.10 {kind} ML-KEM-768 archive through Rust")
 
     rejection = client.post_multipart(
         "/compress",
@@ -561,6 +610,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         default=DEFAULT_CLI_VERSION,
         help=f"expected bundled CLI version (default: {DEFAULT_CLI_VERSION})",
     )
+    parser.add_argument(
+        "--legacy-url",
+        help="also restore synthetic archives from a local C 5.2.10 Web service",
+    )
     args = parser.parse_args(argv)
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
@@ -569,6 +622,14 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         parser.error("--base-url must be an absolute HTTP(S) URL")
     if parsed.query or parsed.fragment:
         parser.error("--base-url must not include a query or fragment")
+    if args.legacy_url:
+        for url in (args.base_url, args.legacy_url):
+            target = urllib.parse.urlsplit(url)
+            if target.scheme not in ("http", "https") or target.hostname not in (
+                "127.0.0.1",
+                "::1",
+            ):
+                parser.error("--legacy-url requires two loopback services")
     return args
 
 
@@ -581,6 +642,7 @@ def main(argv: list[str] | None = None) -> int:
             args.timeout,
             args.expected_version,
             args.expected_cli_version,
+            args.legacy_url,
         )
     except (SmokeFailure, OSError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)

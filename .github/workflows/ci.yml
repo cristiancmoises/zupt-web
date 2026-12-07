@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, '5.2.13']
+    branches: [main, '5.2.14']
   pull_request:
-    branches: [main, '5.2.13']
+    branches: [main, '5.2.14']
   workflow_dispatch:
 
 permissions:
@@ -91,17 +91,18 @@ jobs:
           find "$context" -type d -exec chmod 0700 {} +
           chmod u+x "$context/setup.sh" "$context/build-zupt.sh" \
             "$context/zupt-5.2.10/scripts/check-source-only.sh"
-          docker build --build-arg VCS_REF="$GITHUB_SHA" --tag zupt-web:5.2.13 "$context"
+          docker build --build-arg VCS_REF="$GITHUB_SHA" --tag zupt-web:5.2.14 "$context"
       - name: Verify final-image inventory
         run: |
-          docker run --rm zupt-web:5.2.13 zupt version
-          test "$(docker run --rm --entrypoint id zupt-web:5.2.13 -u)" = 1001
-          test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' zupt-web:5.2.13)" = "$GITHUB_SHA"
-          test "$(docker image inspect --format '{{ index .Config.Labels "io.zupt.core.revision" }}' zupt-web:5.2.13)" = 0165fbd78faf78046d49e004622820ef79061f17
-          docker run --rm --user 0:0 --entrypoint find zupt-web:5.2.13 \
+          docker run --rm zupt-web:5.2.14 zupt version | tee "$RUNNER_TEMP/zupt-version"
+          test "$(head -n 1 "$RUNNER_TEMP/zupt-version")" = 'zupt 5.2.11 (Rust)'
+          test "$(docker run --rm --entrypoint id zupt-web:5.2.14 -u)" = 1001
+          test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' zupt-web:5.2.14)" = "$GITHUB_SHA"
+          test "$(docker image inspect --format '{{ index .Config.Labels "io.zupt.core.revision" }}' zupt-web:5.2.14)" = a24aa335ab7ef6d35024a894615a40b8a6c0149c
+          docker run --rm --user 0:0 --entrypoint find zupt-web:5.2.14 \
             /opt/zupt/app.py /opt/zupt/templates /opt/zupt/static \
             /usr/share/licenses/zupt /usr/share/licenses/zupt-web -type f -print
-          docker run --rm --interactive --user 1001:1001 --entrypoint sh zupt-web:5.2.13 -se <<'READABILITY'
+          docker run --rm --interactive --user 1001:1001 --entrypoint sh zupt-web:5.2.14 -se <<'READABILITY'
           test "$(id -u)" = 1001
           if ! test -r /opt/zupt/app.py; then
             echo 'Unreadable public runtime file: /opt/zupt/app.py' >&2
@@ -124,7 +125,7 @@ jobs:
               done
             ' sh {} +
           READABILITY
-          if docker run --rm --entrypoint sh zupt-web:5.2.13 -c 'command -v pip || command -v gcc || command -v make'; then
+          if docker run --rm --entrypoint sh zupt-web:5.2.14 -c 'command -v pip || command -v gcc || command -v make'; then
             echo 'forbidden build tool found in runtime image' >&2
             exit 1
           fi
@@ -134,7 +135,7 @@ jobs:
             --read-only --cap-drop ALL --security-opt no-new-privileges \
             --memory 4g --pids-limit 256 \
             --tmpfs /tmp/zupt-work:size=2G,mode=700,uid=1001,gid=1001 \
-            --publish 127.0.0.1:8181:8080 zupt-web:5.2.13
+            --publish 127.0.0.1:8181:8080 zupt-web:5.2.14
           trap 'docker logs zupt-web-ci; docker rm --force zupt-web-ci' EXIT
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:8181/healthz >/dev/null; then
@@ -163,18 +164,18 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           mkdir image-export
-          docker image save --output image-export/zupt-web-5.2.13.docker.tar zupt-web:5.2.13
-          docker image inspect zupt-web:5.2.13 > image-export/image-inspect.json
+          docker image save --output image-export/zupt-web-5.2.14.docker.tar zupt-web:5.2.14
+          docker image inspect zupt-web:5.2.14 > image-export/image-inspect.json
           printf '%s\n' "$GITHUB_SHA" > image-export/COMMIT
           (
             cd image-export
-            sha256sum zupt-web-5.2.13.docker.tar image-inspect.json COMMIT > SHA256SUMS
+            sha256sum zupt-web-5.2.14.docker.tar image-inspect.json COMMIT > SHA256SUMS
             sha256sum --check --strict SHA256SUMS
           )
       - name: Retain the qualified image
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: zupt-web-5.2.13-${{ github.sha }}
+          name: zupt-web-5.2.14-${{ github.sha }}
           path: image-export/
           if-no-files-found: error
           compression-level: 0

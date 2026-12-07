@@ -257,7 +257,7 @@ class ZuptWebTestCase(unittest.TestCase):
             {
                 "ok": True,
                 "service": "zupt-web",
-                "version": "5.2.13",
+                "version": "5.2.14",
             },
         )
         self.assertEqual(response.headers["X-Frame-Options"], "DENY")
@@ -284,12 +284,27 @@ class ZuptWebTestCase(unittest.TestCase):
         response = self.client.get("/")
         body = response.get_data(as_text=True)
         self.assertIn("ZUPT CLI", body)
-        self.assertIn("5.2.13", body)
+        self.assertIn(zupt_web.APP_VERSION, body)
         self.assertIn("VaptVupt 2.65.13", body)  # codec name is intentional
         self.assertNotIn('action="/keygen-sdk"', body)
         self.assertNotIn('name="pq_sdk_key"', body)
         self.assertNotIn("fonts.googleapis.com", body)
         self.assertEqual(self.client.get("/keygen-sdk").status_code, 404)
+
+    def test_rust_ui_describes_generated_keys_and_legacy_restore(self):
+        zupt_web._VERSION_CACHE = "zupt 5.2.11 (Rust)"
+        home = self.client.get("/").get_data(as_text=True)
+        self.assertIn("ML-KEM-1024", home)
+        self.assertIn("ML-KEM-768 archive?", home)
+        self.assertIn("HKDF-SHA512", home)
+        self.assertIn("Argon2id", home)
+        self.assertNotIn("require the retired SDK reader", home)
+        self.assertEqual(zupt_web.compatibility_hint("Argon2id"), "Argon2id")
+        token = self.csrf()
+        with mock.patch.object(zupt_web, "run_zupt", return_value=(0, "", "")):
+            for route in ("/keygen", "/keygen-pqonly"):
+                result = self.client.post(route, data={"csrf_token": token})
+                self.assertIn("ML-KEM-1024 v2", result.get_data(as_text=True))
 
     def test_csrf_is_required(self):
         response = self.client.post("/compress", data={})
