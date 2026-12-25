@@ -1,14 +1,14 @@
-# ZUPT Web 5.2.14
+# ZUPT Web 5.2.15
 
 [English](README.md) | [Português do Brasil](README.pt-BR.md)
 
 ZUPT Web is a self-hosted browser frontend for the ZUPT backup archiver. It
 compresses, encrypts, verifies, inspects, and extracts `.zupt` archives without
-accounts or cloud storage. It builds the Rust **ZUPT 5.2.11** CLI from the
-commit of the signed `v5.2.11` release tag. It reads archives from earlier
+accounts or cloud storage. It builds the Rust **ZUPT 5.2.12** CLI from the
+commit of the signed `v5.2.12` release tag. It reads archives from earlier
 releases and writes plain archives in format **v1.6** and encrypted archives
-in format **v1.7**. The Web release number, 5.2.14, is independent of the
-bundled CLI version, 5.2.11.
+in format **v1.7**. The Web release number, 5.2.15, is independent of the
+bundled CLI version, 5.2.12.
 
 The `legacy-c-5.2.10` Docker target still builds the verified C 5.2.10 source
 in `zupt-5.2.10/` for restore tests. [Provenance and restore checks](UPSTREAM.md).
@@ -106,7 +106,7 @@ contents disappear with it.
 
 ```sh
 curl -fsS http://127.0.0.1:8181/healthz
-# {"ok":true,"service":"zupt-web","version":"5.2.14"}
+# {"ok":true,"service":"zupt-web","version":"5.2.15"}
 curl -fsS http://127.0.0.1:8181/version
 docker exec zupt-web zupt version
 ```
@@ -168,7 +168,7 @@ three Zupt test wrappers that invoke themselves through fixture symlinks. The
 image keeps public application and license files readable and owned by root;
 the service's private work directory remains mode 0700.
 
-CI runs on `main`, `5.2.14`, pull requests, and manual dispatch. The image job
+CI runs on `main`, `5.2.15`, pull requests, and manual dispatch. The image job
 depends on the web and legacy-CLI jobs. Only after image inventory and live
 HTTP/crypto-mode tests pass does it export a Docker image artifact with
 `SHA256SUMS`, the web `COMMIT`, and image metadata. The artifact is not a
@@ -187,6 +187,6 @@ identified AGPL-3.0-or-later, GPL-3.0-or-later, BSD-2-Clause, BSD-3-Clause, and
 CC0-1.0 scopes; the vendored Rust crates carry their own notices, which the
 image installs under `/usr/share/licenses/zupt/rust`. Preserve `LICENSE*`,
 `NOTICE`, and
-[THIRD-PARTY-NOTICES.md](https://github.com/cristiancmoises/zupt/blob/v5.2.11/THIRD-PARTY-NOTICES.md). Operators of a
+[THIRD-PARTY-NOTICES.md](https://github.com/cristiancmoises/zupt/blob/v5.2.12/THIRD-PARTY-NOTICES.md). Operators of a
 modified network service must meet the AGPL source-availability requirements.
 Commercial licensing contact: `sac@securityops.co`.

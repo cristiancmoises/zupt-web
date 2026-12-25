@@ -18,11 +18,11 @@ COPY verify-vendor.py /build/verify-vendor.py
 COPY zupt-5.2.10.SHA256SUMS /build/zupt-5.2.10.SHA256SUMS
 RUN chmod 0755 /build/build-zupt.sh && /build/build-zupt.sh
 
-# ZUPT 5.2.11 CLI, built from the commit of the signed v5.2.11 release tag.
+# ZUPT 5.2.12 CLI, built from the commit of the signed v5.2.12 release tag.
 # BuildKit fetches that immutable commit; compilation runs without network.
 FROM rust:1.93.1-bookworm@sha256:7c4ae649a84014c467d79319bbf17ce2632ae8b8be123ac2fb2ea5be46823f31 AS rust-cli
 WORKDIR /src
-ADD https://github.com/cristiancmoises/zupt.git#a24aa335ab7ef6d35024a894615a40b8a6c0149c /src/
+ADD https://github.com/cristiancmoises/zupt.git#b126974e9cd22b267d26eb4ec4aa98b77a038667 /src/
 RUN --network=none make rust RUST_TARGET_DIR=/build/target RUST_BUILD_JOBS=1 && \
     cargo test --locked --offline --jobs 1 --manifest-path rust/format/Cargo.toml \
       --target-dir /build/target --release --lib --bin zupt && \
@@ -30,7 +30,7 @@ RUN --network=none make rust RUST_TARGET_DIR=/build/target RUST_BUILD_JOBS=1 && 
     strip /out/bin/zupt && readelf -d /out/bin/zupt > /tmp/dynamic && \
     awk '/RPATH|RUNPATH/ {exit 1}' /tmp/dynamic
 RUN --network=none /out/bin/zupt version > /tmp/version && \
-    grep -Fx 'zupt 5.2.11 (Rust)' /tmp/version && \
+    grep -Fx 'zupt 5.2.12 (Rust)' /tmp/version && \
     grep -Fx 'Implementation: Rust' /tmp/version && \
     grep -Fx 'Build integrations: libvuptsdk=disabled, libpqvaptvupt=disabled' /tmp/version && \
     install -d /out/licenses && \
@@ -58,9 +58,9 @@ FROM ubuntu:24.04 AS web-runtime
 
 LABEL maintainer="Cristian Cezar Moisés <sac@securityops.co>"
 LABEL description="ZUPT Web — post-quantum backup utility browser frontend"
-LABEL version="5.2.14"
+LABEL version="5.2.15"
 LABEL org.opencontainers.image.title="zupt-web"
-LABEL org.opencontainers.image.version="5.2.14"
+LABEL org.opencontainers.image.version="5.2.15"
 LABEL org.opencontainers.image.licenses="AGPL-3.0-or-later"
 LABEL org.opencontainers.image.source="https://git.securityops.co/cristiancmoises/zupt-web"
 LABEL org.opencontainers.image.documentation="https://git.securityops.co/cristiancmoises/zupt-web/src/branch/main/README.md"
@@ -122,10 +122,10 @@ LABEL io.zupt.core.revision="0165fbd78faf78046d49e004622820ef79061f17"
 LABEL io.zupt.codec.version="2.65.13"
 RUN /usr/local/bin/zupt version
 
-# Default image: the Rust ZUPT 5.2.11 CLI from the signed release commit.
+# Default image: the Rust ZUPT 5.2.12 CLI from the signed release commit.
 FROM web-runtime AS release
 COPY --from=rust-cli /out/bin/zupt /usr/local/bin/zupt
 COPY --from=rust-cli /out/licenses/ /usr/share/licenses/zupt/
-LABEL io.zupt.core.revision="a24aa335ab7ef6d35024a894615a40b8a6c0149c"
-LABEL io.zupt.cli.version="5.2.11"
+LABEL io.zupt.core.revision="b126974e9cd22b267d26eb4ec4aa98b77a038667"
+LABEL io.zupt.cli.version="5.2.12"
 RUN /usr/local/bin/zupt version

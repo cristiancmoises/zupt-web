@@ -1,15 +1,15 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# ZUPT Web 5.2.14
+# ZUPT Web 5.2.15
 
 [English](README.md) | [Português do Brasil](README.pt-BR.md)
 
 O ZUPT Web é uma interface auto-hospedada para o arquivador ZUPT. Compacta,
 criptografa, verifica, inspeciona e extrai arquivos `.zupt` sem contas ou
-armazenamento em nuvem. Compila o CLI Rust do **ZUPT 5.2.11** a partir do
-commit da tag assinada `v5.2.11`. Lê arquivos das versões anteriores e grava
+armazenamento em nuvem. Compila o CLI Rust do **ZUPT 5.2.12** a partir do
+commit da tag assinada `v5.2.12`. Lê arquivos das versões anteriores e grava
 arquivos sem criptografia no formato **v1.6** e criptografados no formato
-**v1.7**. A versão Web 5.2.14 é independente da versão 5.2.11 do CLI incluído.
+**v1.7**. A versão Web 5.2.15 é independente da versão 5.2.12 do CLI incluído.
 
 O alvo Docker `legacy-c-5.2.10` ainda compila o código C 5.2.10 verificado em
 `zupt-5.2.10/` para os testes de restauração. [Procedência e testes de restauração](UPSTREAM.md).
@@ -106,7 +106,7 @@ antes de parar o contêiner: o conteúdo do tmpfs desaparece com ele.
 
 ```sh
 curl -fsS http://127.0.0.1:8181/healthz
-# {"ok":true,"service":"zupt-web","version":"5.2.14"}
+# {"ok":true,"service":"zupt-web","version":"5.2.15"}
 curl -fsS http://127.0.0.1:8181/version
 docker exec zupt-web zupt version
 ```
@@ -168,7 +168,7 @@ wrappers de teste do Zupt que chamam a si mesmos por symlinks de fixtures. A ima
 mantém o código público e as licenças legíveis e pertencentes ao root; o
 diretório privado do serviço permanece com modo 0700.
 
-A CI atende `main`, `5.2.14`, pull requests e execução manual. A imagem depende
+A CI atende `main`, `5.2.15`, pull requests e execução manual. A imagem depende
 dos jobs Web e CLI. Somente após o inventário da imagem e os testes HTTP dos
 modos criptográficos passarem, exporta um artefato Docker com `SHA256SUMS`,
 `COMMIT` Web e metadados. O artefato não é uma implantação em produção. O
@@ -184,6 +184,6 @@ Compose aceita `VCS_REF` para o rótulo de revisão; a CI usa o commit testado.
 O ZUPT Web usa [AGPL-3.0-or-later](LICENSE). O fonte incluído tem escopos
 AGPL-3.0-or-later, GPL-3.0-or-later, BSD-2-Clause, BSD-3-Clause e CC0-1.0
 identificados separadamente. Preserve `LICENSE*`, `NOTICE` e
-[THIRD-PARTY-NOTICES.md](https://github.com/cristiancmoises/zupt/blob/v5.2.11/THIRD-PARTY-NOTICES.md). Operadores de um
+[THIRD-PARTY-NOTICES.md](https://github.com/cristiancmoises/zupt/blob/v5.2.12/THIRD-PARTY-NOTICES.md). Operadores de um
 serviço de rede modificado devem cumprir as exigências da AGPL sobre acesso
 ao código-fonte. Contato para licenciamento comercial: `sac@securityops.co`.

@@ -257,7 +257,7 @@ class ZuptWebTestCase(unittest.TestCase):
             {
                 "ok": True,
                 "service": "zupt-web",
-                "version": "5.2.14",
+                "version": "5.2.15",
             },
         )
         self.assertEqual(response.headers["X-Frame-Options"], "DENY")
@@ -292,7 +292,7 @@ class ZuptWebTestCase(unittest.TestCase):
         self.assertEqual(self.client.get("/keygen-sdk").status_code, 404)
 
     def test_rust_ui_describes_generated_keys_and_legacy_restore(self):
-        zupt_web._VERSION_CACHE = "zupt 5.2.11 (Rust)"
+        zupt_web._VERSION_CACHE = "zupt 5.2.12 (Rust)"
         home = self.client.get("/").get_data(as_text=True)
         self.assertIn("ML-KEM-1024", home)
         self.assertIn("ML-KEM-768 archive?", home)

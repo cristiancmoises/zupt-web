@@ -1,23 +1,23 @@
 # Upstream provenance
 
-## ZUPT 5.2.11 (default image)
+## ZUPT 5.2.12 (default image)
 
 The default image builds the Rust CLI from Git commit
-`a24aa335ab7ef6d35024a894615a40b8a6c0149c`, the target of the signed
-annotated tag [`v5.2.11`](https://github.com/cristiancmoises/zupt/releases/tag/v5.2.11).
+`b126974e9cd22b267d26eb4ec4aa98b77a038667`, the target of the signed
+annotated tag [`v5.2.12`](https://github.com/cristiancmoises/zupt/releases/tag/v5.2.12).
 Verify the tag before relying on that commit:
 
 ```sh
 git clone https://github.com/cristiancmoises/zupt.git && cd zupt
-git verify-tag v5.2.11
-test "$(git rev-parse 'v5.2.11^{commit}')" = a24aa335ab7ef6d35024a894615a40b8a6c0149c
+git verify-tag v5.2.12
+test "$(git rev-parse 'v5.2.12^{commit}')" = b126974e9cd22b267d26eb4ec4aa98b77a038667
 ```
 
 The signing key fingerprint is `0CFA43B9AA9642EAAF2BE983C4C661C9ECFB46E8`.
 BuildKit fetches the commit; Cargo then builds and tests the CLI offline with
 the vendored crates, and the image installs the component license notices.
-The built CLI must report `zupt 5.2.11 (Rust)`. Web 5.2.14 packages CLI
-5.2.11; the two versions are independent.
+The built CLI must report `zupt 5.2.12 (Rust)`. Web 5.2.15 packages CLI
+5.2.12; the two versions are independent.
 
 ## C 5.2.10 (legacy-c-5.2.10 target)
 

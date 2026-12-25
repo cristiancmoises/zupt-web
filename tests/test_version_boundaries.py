@@ -11,10 +11,10 @@ import app
 
 class VersionBoundaryTests(unittest.TestCase):
     def test_web_release_is_distinct_from_bundled_cli(self):
-        self.assertEqual(app.APP_VERSION, "5.2.14")
+        self.assertEqual(app.APP_VERSION, "5.2.15")
         args = live_smoke.parse_args([])
-        self.assertEqual(args.expected_version, "5.2.14")
-        self.assertEqual(args.expected_cli_version, "5.2.11")
+        self.assertEqual(args.expected_version, "5.2.15")
+        self.assertEqual(args.expected_cli_version, "5.2.12")
 
     def test_smoke_accepts_separate_explicit_version_expectations(self):
         args = live_smoke.parse_args(
@@ -32,11 +32,11 @@ class VersionBoundaryTests(unittest.TestCase):
         )
         if source is None:
             self.fail("Missing immutable Rust source commit")
-        # The v5.2.11 release tag points to this commit.
-        self.assertEqual(source[1], "a24aa335ab7ef6d35024a894615a40b8a6c0149c")
+        # The v5.2.12 release tag points to this commit.
+        self.assertEqual(source[1], "b126974e9cd22b267d26eb4ec4aa98b77a038667")
         stages = dockerfile.split("\nFROM ")
         self.assertTrue(stages[-1].startswith("web-runtime AS release\n"))
         release = stages[-1]
         self.assertIn(f'LABEL io.zupt.core.revision="{source[1]}"', release)
         self.assertIn("COPY --from=rust-cli /out/bin/zupt /usr/local/bin/zupt", release)
-        self.assertIn("grep -Fx 'zupt 5.2.11 (Rust)' /tmp/version", dockerfile)
+        self.assertIn("grep -Fx 'zupt 5.2.12 (Rust)' /tmp/version", dockerfile)
